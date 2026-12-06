@@ -34,6 +34,7 @@ class MediaKitServiceProvider extends ServiceProvider
         ], 'mediakit-migrations');
 
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'mediakit');
+        $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'mediakit');
         $this->loadRoutesFrom(__DIR__.'/../routes/media.php');
 
         if ((bool) config('media-kit.admin.enabled', false)) {

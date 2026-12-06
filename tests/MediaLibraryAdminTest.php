@@ -28,8 +28,24 @@ final class MediaLibraryAdminTest extends TestCase
         Storage::fake('public');
     }
 
+    public function test_german_library_view_and_validation_are_localized(): void
+    {
+        app()->setLocale('de');
+        $library = MediaLibrary::query()->create(['key' => 'gallery-test', 'name' => 'Gallery test']);
+        $this->get(route('admin.media.index', ['library' => $library->getKey()]))
+            ->assertOk()
+            ->assertSee('Medienbibliothek')
+            ->assertSee('Ordner in der Bibliothek')
+            ->assertSee('Dateien hinzufügen')
+            ->assertDontSee('Biblioteka mediów');
+        $this->postJson(route('admin.media.libraries.store'), ['name' => 'Gallery test'])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.key.0', 'Eine Bibliothek mit dieser Kennung existiert bereits.');
+    }
+
     public function test_library_page_renders_folder_navigation_multi_upload_and_bulk_controls(): void
     {
+        app()->setLocale('pl');
         $library = MediaLibrary::query()->create(['key' => 'client', 'name' => 'Client']);
         MediaFolder::query()->create([
             'media_library_id' => $library->getKey(),

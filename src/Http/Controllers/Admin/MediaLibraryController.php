@@ -171,12 +171,12 @@ class MediaLibraryController extends Controller
         ]));
 
         if ($files === []) {
-            throw ValidationException::withMessages(['files' => 'Wybierz co najmniej jeden plik.']);
+            throw ValidationException::withMessages(['files' => __('mediakit::library.choose_file')]);
         }
 
         if (count($files) > $maxFiles) {
             throw ValidationException::withMessages([
-                'files' => "Jednocześnie można przesłać maksymalnie {$maxFiles} plików.",
+                'files' => __('mediakit::library.max_files_error', ['count' => $maxFiles]),
             ]);
         }
 
@@ -215,7 +215,7 @@ class MediaLibraryController extends Controller
         ]);
 
         $message = trans_choice(
-            '{1} Plik został dodany do biblioteki mediów.|[2,4] :count pliki zostały dodane do biblioteki mediów.|[5,*] :count plików zostało dodanych do biblioteki mediów.',
+            'mediakit::library.uploaded',
             $created->count(),
             ['count' => $created->count()],
         );
@@ -241,7 +241,7 @@ class MediaLibraryController extends Controller
         $key = $this->uniqueKey((string) ($validated['key'] ?? $validated['name']));
 
         if ($model::query()->where('key', $key)->exists()) {
-            throw ValidationException::withMessages(['key' => 'Biblioteka o takim identyfikatorze już istnieje.']);
+            throw ValidationException::withMessages(['key' => __('mediakit::library.library_exists')]);
         }
 
         /** @var MediaLibrary $library */
@@ -259,7 +259,7 @@ class MediaLibraryController extends Controller
 
         return $request->expectsJson()
             ? response()->json(['ok' => true, 'library' => $payload], 201)
-            : back()->with('status', 'Biblioteka została utworzona.');
+            : back()->with('status', __('mediakit::library.library_created'));
     }
 
     public function storeFolder(Request $request, MediaLibraryBrowser $browser): RedirectResponse|JsonResponse
@@ -273,7 +273,7 @@ class MediaLibraryController extends Controller
         $key = $this->uniqueKey((string) ($validated['key'] ?? $validated['name']));
 
         if ($browser->folders($library)->contains('key', $key)) {
-            throw ValidationException::withMessages(['key' => 'Folder o takim identyfikatorze już istnieje.']);
+            throw ValidationException::withMessages(['key' => __('mediakit::library.folder_exists')]);
         }
 
         $folder = $browser->materializeFolder($library, $key, trim((string) $validated['name']));
@@ -293,7 +293,7 @@ class MediaLibraryController extends Controller
 
         return $request->expectsJson()
             ? response()->json(['ok' => true, 'folder' => $payload], 201)
-            : back()->with('status', 'Folder został utworzony.');
+            : back()->with('status', __('mediakit::library.folder_created'));
     }
 
     public function updateFolder(Request $request, MediaFolder $folder): RedirectResponse|JsonResponse
@@ -319,7 +319,7 @@ class MediaLibraryController extends Controller
                 ->exists());
 
         if ($duplicate) {
-            throw ValidationException::withMessages(['key' => 'Folder o takim identyfikatorze już istnieje.']);
+            throw ValidationException::withMessages(['key' => __('mediakit::library.folder_exists')]);
         }
 
         $oldKey = $folder->key;
@@ -350,7 +350,7 @@ class MediaLibraryController extends Controller
                 'key' => $folder->key,
                 'name' => $folder->name,
             ]])
-            : back()->with('status', 'Folder został zaktualizowany.');
+            : back()->with('status', __('mediakit::library.folder_updated'));
     }
 
     public function destroyFolder(Request $request, MediaFolder $folder): RedirectResponse|JsonResponse
@@ -367,7 +367,7 @@ class MediaLibraryController extends Controller
 
         if ($hasAssets) {
             throw ValidationException::withMessages([
-                'folder' => 'Folder można usunąć dopiero po przeniesieniu lub usunięciu wszystkich plików.',
+                'folder' => __('mediakit::library.folder_not_empty'),
             ]);
         }
 
@@ -377,7 +377,7 @@ class MediaLibraryController extends Controller
 
         return $request->expectsJson()
             ? response()->json(['ok' => true])
-            : back()->with('status', 'Folder został usunięty.');
+            : back()->with('status', __('mediakit::library.folder_deleted'));
     }
 
     public function bulkMove(Request $request, MediaLibraryBrowser $browser): RedirectResponse|JsonResponse
@@ -393,7 +393,7 @@ class MediaLibraryController extends Controller
         $library = $browser->resolveLibrary((string) $validated['library_id'], false);
         $collection = trim((string) $validated['collection']);
         if ($collection === '') {
-            throw ValidationException::withMessages(['collection' => 'Wybierz folder docelowy.']);
+            throw ValidationException::withMessages(['collection' => __('mediakit::library.choose_destination_folder')]);
         }
         $browser->materializeFolder($library, $collection);
 
@@ -412,7 +412,7 @@ class MediaLibraryController extends Controller
             'library_id' => (string) $library->getKey(),
             'collection' => $collection,
         ]);
-        $message = 'Przeniesiono wybrane pliki: '.$assets->count().'.';
+        $message = __('mediakit::library.files_moved', ['count' => $assets->count()]);
 
         return $request->expectsJson()
             ? response()->json(['ok' => true, 'message' => $message])
@@ -435,8 +435,7 @@ class MediaLibraryController extends Controller
 
         if ($used->isNotEmpty()) {
             throw ValidationException::withMessages([
-                'asset_uuids' => 'Nie usunięto żadnego pliku. Część zaznaczonych plików jest przypisana do treści: '
-                    .$used->pluck('uuid')->implode(', ').'.',
+                'asset_uuids' => __('mediakit::library.files_in_use', ['ids' => $used->pluck('uuid')->implode(', ')]),
             ]);
         }
 
@@ -446,7 +445,7 @@ class MediaLibraryController extends Controller
             'asset_uuids' => $uuids,
             'count' => count($uuids),
         ]);
-        $message = 'Usunięto wybrane pliki: '.count($uuids).'.';
+        $message = __('mediakit::library.files_deleted', ['count' => count($uuids)]);
 
         return $request->expectsJson()
             ? response()->json(['ok' => true, 'message' => $message])
@@ -463,7 +462,7 @@ class MediaLibraryController extends Controller
 
         if ($usageInspector->forAsset($mediaAsset) !== []) {
             return back()->withErrors([
-                'media' => 'Nie można usunąć pliku, ponieważ jest przypisany do treści. Najpierw usuń jego powiązania.',
+                'media' => __('mediakit::library.file_in_use'),
             ]);
         }
 
@@ -475,7 +474,7 @@ class MediaLibraryController extends Controller
             'path' => $mediaAsset->original_path,
         ]);
 
-        return back()->with('status', 'Plik został usunięty z biblioteki mediów.');
+        return back()->with('status', __('mediakit::library.file_deleted'));
     }
 
     public function update(Request $request, string $asset, MediaLibraryBrowser $browser): RedirectResponse
@@ -495,7 +494,7 @@ class MediaLibraryController extends Controller
         $meta['alt'] = trim((string) ($validated['alt'] ?? '')) ?: null;
         $mediaAsset->collection = trim((string) $validated['collection']);
         if ($mediaAsset->collection === '') {
-            throw ValidationException::withMessages(['collection' => 'Wybierz folder.']);
+            throw ValidationException::withMessages(['collection' => __('mediakit::library.choose_folder')]);
         }
         $mediaAsset->meta = array_filter($meta, static fn (mixed $value): bool => $value !== null && $value !== '');
         $mediaAsset->save();
@@ -508,7 +507,7 @@ class MediaLibraryController extends Controller
             'collection' => $mediaAsset->collection,
         ]);
 
-        return back()->with('status', 'Dane pliku zostały zaktualizowane.');
+        return back()->with('status', __('mediakit::library.file_updated'));
     }
 
     /** @return array{q:string,library:?string,collection:string,type:string,missing_alt:bool,sort:string} */
@@ -600,7 +599,7 @@ class MediaLibraryController extends Controller
     {
         if ($assets->count() !== count(array_unique($uuids))) {
             throw ValidationException::withMessages([
-                'asset_uuids' => 'Co najmniej jeden z wybranych plików nie istnieje lub nie należy do biblioteki mediów.',
+                'asset_uuids' => __('mediakit::library.missing_assets'),
             ]);
         }
     }
@@ -687,7 +686,7 @@ class MediaLibraryController extends Controller
         $key = Str::slug($value);
 
         if ($key === '') {
-            throw ValidationException::withMessages(['key' => 'Podaj nazwę zawierającą litery lub cyfry.']);
+            throw ValidationException::withMessages(['key' => __('mediakit::library.invalid_name')]);
         }
 
         return Str::limit($key, 100, '');
