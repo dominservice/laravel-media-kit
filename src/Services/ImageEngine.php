@@ -14,7 +14,7 @@ use WebPConvert\WebPConvert;
  * Zgodny z Laravel 9–12, przyjazny dla hostingu współdzielonego:
  * - GD/Imagick jeśli są dostępne
  * - fallback do webp-convert dla WebP
- * - AVIF jeśli imageavif() dostępne, inaczej fallback (zapis jako WebP pod rozszerzeniem avif)
+ * - AVIF tylko przy prawdziwym wsparciu kodera; WebP pozostaje oddzielnym formatem
  */
 class ImageEngine
 {
@@ -77,7 +77,15 @@ class ImageEngine
         // 0) Jeśli istnieje – zwróć
         $exists = $asset->variants()->where(['name' => $name, 'format' => $format])->first();
         if ($exists) {
+            if ($format === 'avif' && (@getimagesize(Storage::disk($exists->disk)->path($exists->path))[2] ?? null) !== IMAGETYPE_AVIF) {
+                return null;
+            }
+
             return $exists;
+        }
+
+        if ($format === 'avif' && ! function_exists('imageavif')) {
+            return null;
         }
 
         // 1) PRÓBA REUSE (kopiowanie z innego assetu o tym samym hash'u)
@@ -95,6 +103,9 @@ class ImageEngine
 
         [$w, $h] = self::applyTransform($sourceAbs, $targetAbs, $rules, $format, $quality);
         $size = file_exists($targetAbs) ? filesize($targetAbs) : null;
+        if (! $size || ($format === 'avif' && (@getimagesize($targetAbs)[2] ?? null) !== IMAGETYPE_AVIF)) {
+            return null;
+        }
 
         return $asset->variants()->create([
             'name' => $name,
@@ -129,10 +140,12 @@ class ImageEngine
      */
     protected static function applyTransform(string $srcAbs, string $dstAbs, array $rules, string $format, ?int $quality): array
     {
-        [$w, $h, $type] = @getimagesize($srcAbs);
+        [$w, $h, $type] = @getimagesize($srcAbs) ?: [null, null, null];
         if (! $w || ! $h) {
-            // nie rozpoznano obrazu — skopiuj jak jest
-            @copy($srcAbs, $dstAbs);
+            // An unknown source cannot become a genuine AVIF by copying it.
+            if ($format !== 'avif') {
+                @copy($srcAbs, $dstAbs);
+            }
 
             return [null, null];
         }
@@ -148,6 +161,9 @@ class ImageEngine
         // wczytaj źródło (GD)
         $srcImg = self::imageCreateFrom($srcAbs, (int) $type);
         if (! $srcImg) {
+            if ($format === 'avif') {
+                return [null, null];
+            }
             @copy($srcAbs, $dstAbs);
 
             return [$w, $h];
@@ -205,15 +221,6 @@ class ImageEngine
             case 'avif':
                 if (function_exists('imageavif')) {
                     imageavif($dstImg, $dstAbs, $quality ?? 45);
-                } else {
-                    // fallback: wygeneruj WebP i zapisz pod docelowym rozszerzeniem
-                    $tmp = $dstAbs.'.tmp.webp';
-                    if (function_exists('imagewebp')) {
-                        imagewebp($dstImg, $tmp, 80);
-                    } else {
-                        WebPConvert::convert($srcAbs, $tmp, ['quality' => 80]);
-                    }
-                    @rename($tmp, $dstAbs);
                 }
                 break;
 

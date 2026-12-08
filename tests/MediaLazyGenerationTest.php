@@ -37,4 +37,19 @@ class MediaLazyGenerationTest extends TestCase
         // po wywołaniu powinien istnieć
         $this->assertDatabaseHas('media_variants', ['asset_uuid' => $asset->uuid, 'name' => 'md', 'format' => 'jpeg']);
     }
+    public function test_unavailable_avif_encoder_does_not_create_a_mislabeled_variant(): void
+    {
+        if (function_exists('imageavif')) {
+            $this->markTestSkipped('This test covers GD without AVIF support.');
+        }
+        $post = Post::create(['title' => 'AVIF fallback fixture']);
+        $path = CreatesImage::makePngTemp(100, 60);
+        $asset = $post->addMedia(new UploadedFile($path, 'fixture.png', 'image/png', null, true), 'featured');
+
+        self::assertNull(\Dominservice\MediaKit\Services\ImageEngine::generateVariant(
+            $asset, 'md', ['width' => 64], 'avif', $asset->disk, $asset->original_path,
+        ));
+        $this->assertDatabaseMissing('media_variants', ['asset_uuid' => $asset->uuid, 'name' => 'md', 'format' => 'avif']);
+    }
+
 }

@@ -10,7 +10,7 @@ return [
     'disk' => env('MEDIA_KIT_DISK', 'public'),
 
     // Kolejność preferowanych formatów
-    'formats_priority' => ['avif', 'webp', 'jpeg', 'png'],
+    'formats_priority' => function_exists('imageavif') ? ['avif', 'webp', 'jpeg', 'png'] : ['webp', 'jpeg', 'png'],
 
     // Jakości domyślne
     'default_quality' => [
@@ -58,6 +58,7 @@ return [
     'variants' => [
         'thumb' => ['fit' => [320, 320]],
         'sm' => ['width' => 480],
+        'sm_hd' => ['width' => 640],
         'md' => ['width' => 768],
         'lg' => ['width' => 1200],
         'xl' => ['width' => 1600],
@@ -67,15 +68,16 @@ return [
 
     // Włączone formaty dla wariantów
     'enabled_formats_per_variant' => [
-        'thumb' => ['avif', 'webp', 'jpeg'],
-        '*' => ['avif', 'webp', 'jpeg', 'png'],
+        'thumb' => function_exists('imageavif') ? ['avif', 'webp', 'jpeg'] : ['webp', 'jpeg'],
+        '*' => function_exists('imageavif') ? ['avif', 'webp', 'jpeg', 'png'] : ['webp', 'jpeg', 'png'],
     ],
 
     // Responsywność (srcset/sizes)
     'responsive' => [
-        'order' => ['sm', 'md', 'lg', 'xl'],
+        'order' => ['sm', 'sm_hd', 'md', 'lg', 'xl'],
         'widths' => [
             'sm' => 480,
+            'sm_hd' => 640,
             'md' => 768,
             'lg' => 1200,
             'xl' => 1600,
@@ -159,21 +161,21 @@ return [
             'collection' => 'avatar',
             'disk' => env('MEDIA_KIT_DISK_AVATAR', env('MEDIA_KIT_DISK', 'public')),
             'display' => 'lg',
-            'variants' => ['thumb', 'sm', 'md', 'lg', 'xl'],
+            'variants' => ['thumb', 'sm', 'sm_hd', 'md', 'lg', 'xl'],
             'aliases' => ['photo', 'featured'],
         ],
         'avatar_small' => [
             'collection' => 'avatar_small',
             'disk' => env('MEDIA_KIT_DISK_AVATAR', env('MEDIA_KIT_DISK', 'public')),
             'display' => 'md',
-            'variants' => ['thumb', 'sm', 'md', 'lg'],
+            'variants' => ['thumb', 'sm', 'sm_hd', 'md', 'lg'],
             'aliases' => ['photo_small', 'featured_small'],
         ],
         'gallery' => [
             'collection' => 'gallery',
             'disk' => env('MEDIA_KIT_DISK_GALLERY', env('MEDIA_KIT_DISK', 'public')),
             'display' => 'md',
-            'variants' => ['sm', 'md', 'lg', 'xl'],
+            'variants' => ['sm', 'sm_hd', 'md', 'lg', 'xl'],
             'aliases' => [],
         ],
         'video_avatar' => [
@@ -188,14 +190,14 @@ return [
             'collection' => 'video_poster',
             'disk' => env('MEDIA_KIT_DISK_VIDEO_POSTER', env('MEDIA_KIT_DISK', 'public')),
             'display' => 'lg',
-            'variants' => ['thumb', 'sm', 'md', 'lg'],
+            'variants' => ['thumb', 'sm', 'sm_hd', 'md', 'lg'],
             'aliases' => ['video_cover'],
         ],
         'video_poster_small' => [
             'collection' => 'video_poster_small',
             'disk' => env('MEDIA_KIT_DISK_VIDEO_POSTER', env('MEDIA_KIT_DISK', 'public')),
             'display' => 'md',
-            'variants' => ['thumb', 'sm', 'md', 'lg'],
+            'variants' => ['thumb', 'sm', 'sm_hd', 'md', 'lg'],
             'aliases' => ['video_cover_small'],
         ],
     ],

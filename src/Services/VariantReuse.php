@@ -71,6 +71,9 @@ class VariantReuse
         if (!is_file($src)) {
             return null; // plik źródłowy nie istnieje
         }
+        if ($format === 'avif' && (@getimagesize($src)[2] ?? null) !== IMAGETYPE_AVIF) {
+            return null;
+        }
 
         if (!@copy($src, $dst)) {
             return null; // nie udało się skopiować
